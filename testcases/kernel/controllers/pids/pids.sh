@@ -36,6 +36,7 @@ cleanup()
 {
 	killall -9 pids_task2 >/dev/null 2>&1
 	killall -9 pids_task1 >/dev/null 2>&1
+	wait
 
 	cgroup_cleanup
 }
