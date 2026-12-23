@@ -34,6 +34,10 @@
  * behaviour picks the trigger, so kernels that differ from either model
  * still work.
  *
+ * kTLS, the AES-GCM-128 cipher and :manpage:`splice(2)` into a kTLS socket
+ * are probed at runtime and reported as TCONF when unavailable, so the test
+ * also builds where the ``linux/tls.h`` header is not installed.
+ *
  * [Algorithm]
  *
  * - Create a file filled with a known pattern, flush it with
@@ -76,13 +80,21 @@
 #include "tst_net.h"
 #include "tst_safe_prw.h"
 #include "tst_safe_pthread.h"
+#include "lapi/ktls.h"
+#include "lapi/socket.h"
 #include "lapi/splice.h"
 #include "lapi/tcp.h"
 #include "lapi/vmsplice.h"
 
-#ifdef HAVE_LINUX_TLS_H
-
-#include <linux/tls.h>
+/*
+ * ENOTSUPP is a kernel-internal error code, not a user space errno, but it
+ * still leaks out through setsockopt(TCP_ULP). Kernels that disable kTLS,
+ * such as SLE12-SP5 with "TLS disabled due to security issues", return it
+ * from tls_init().
+ */
+#ifndef ENOTSUPP
+# define ENOTSUPP 524
+#endif
 
 #define TEST_FILE	"dirtywrap"
 #define FILE_SIZE	4096
@@ -168,11 +180,26 @@ static int create_tls_socket(void)
 			tst_brk(TCONF | TERRNO,
 				"kTLS is not available, is the tls module loaded?");
 
+		if (errno == ENOTSUPP)
+			tst_brk(TCONF | TERRNO,
+				"kTLS is disabled by the running kernel");
+
+		if (errno == ENOPROTOOPT || errno == EOPNOTSUPP)
+			tst_brk(TCONF | TERRNO,
+				"kTLS is not supported by the running kernel");
+
 		tst_brk(TBROK | TERRNO, "setsockopt(TCP_ULP, tls) failed");
 	}
 
-	SAFE_SETSOCKOPT(fd, SOL_TLS, TLS_TX, &crypto_info,
-			sizeof(crypto_info));
+	if (setsockopt(fd, SOL_TLS, TLS_TX, &crypto_info,
+		       sizeof(crypto_info)) == -1) {
+		if (errno == ENOPROTOOPT || errno == EOPNOTSUPP ||
+		    errno == EINVAL || errno == ENOTSUPP)
+			tst_brk(TCONF | TERRNO,
+				"kTLS TX with AES-GCM-128 is not available");
+
+		tst_brk(TBROK | TERRNO, "setsockopt(SOL_TLS, TLS_TX) failed");
+	}
 
 	return fd;
 }
@@ -193,8 +220,17 @@ static void select_trigger(void)
 
 	memset(buf, 'P', sizeof(buf));
 	SAFE_WRITE(SAFE_WRITE_ALL, pipe_fd[1], buf, sizeof(buf));
-	SAFE_SPLICE(pipe_fd[0], NULL, tls_fd, NULL, sizeof(buf),
-		    SPLICE_F_MORE);
+
+	if (splice(pipe_fd[0], NULL, tls_fd, NULL, sizeof(buf),
+		   SPLICE_F_MORE) == -1) {
+		if (errno == EINVAL || errno == EOPNOTSUPP ||
+		    errno == ENOTSUPP)
+			tst_brk(TCONF | TERRNO,
+				"splice() to a kTLS socket is not supported");
+
+		tst_brk(TBROK | TERRNO, "splice() to a kTLS socket failed");
+	}
+
 	SAFE_SEND(1, tls_fd, buf, sizeof(buf), MSG_MORE);
 	SAFE_SEND(1, tls_fd, "Z", 1, 0);
 
@@ -564,9 +600,3 @@ static struct tst_test test = {
 		{}
 	},
 };
-
-#else
-
-TST_TEST_TCONF("linux/tls.h is missing");
-
-#endif
