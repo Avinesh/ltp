@@ -16,8 +16,8 @@
   </assertion>
   <assertion id="2" tag="ref:XSH6:31219:31220">
   If the thread is created detached, then use of the ID of the newly created
-  thread by the pthread_detach() or pthread_join() function will producer an
-  error.
+  thread by the pthread_detach() or pthread_join() function is an error.
+  The behavior is undefined, so no error code can be expected.
   </assertion>
   <assertion id="3" tag="ref:XSH6:31232:31233">
   If success, it returns 0.

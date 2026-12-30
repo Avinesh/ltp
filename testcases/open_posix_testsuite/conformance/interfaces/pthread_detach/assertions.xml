@@ -17,7 +17,6 @@
   </assertion>
   <assertion id="4" tag="ref:XSH6:32951:32956">
   Upon failure, it returns an error number:
-  -[EINVAL] 'thread' does not refer to a joinable thread.
   -[ESRCH] No thread could be found corresponding to that thread ID
 
   It shall not return [EINTR]

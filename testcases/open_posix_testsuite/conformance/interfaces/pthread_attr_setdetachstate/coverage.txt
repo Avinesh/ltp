@@ -2,7 +2,7 @@ This document defines the coverage for the pthread_attr_getdetachstate function:
 
 Assertion	Tested?
 1		YES
-2		YES
+2		NO ** Behavior is undefined, cannot be tested.
 3		YES
 4		YES
 

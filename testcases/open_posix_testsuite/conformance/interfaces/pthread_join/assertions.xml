@@ -30,10 +30,7 @@
 
   pthread_join() MAY fail if:
 
-  -[EINVAL] The implementation has detected that the value specified by
-   'thread' does not refer to a joinable thread.
-  -[EDEADLK] A deadlock was detected or the value of 'thread' specifies the
-   calling thread.
+  -[EDEADLK] A deadlock was detected.
 
   It shall not return an error code of [EINTR]
   </assertion>
