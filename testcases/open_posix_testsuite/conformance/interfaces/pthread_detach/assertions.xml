@@ -16,9 +16,6 @@
   If success, it returns 0;
   </assertion>
   <assertion id="4" tag="ref:XSH6:32951:32956">
-  Upon failure, it returns an error number:
-  -[ESRCH] No thread could be found corresponding to that thread ID
-
   It shall not return [EINTR]
   </assertion>
 </assertions>

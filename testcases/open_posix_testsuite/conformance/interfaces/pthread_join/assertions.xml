@@ -24,10 +24,6 @@
   Upon successful completion, it returns 0;
   </assertion>
   <assertion id="6" tag="ref:XSH6:33322:33329">
-  pthread_join() SHALL fail if:
-
-  -[ESRCH] No thread could be found corresponding to that thread ID
-
   pthread_join() MAY fail if:
 
   -[EDEADLK] A deadlock was detected.
